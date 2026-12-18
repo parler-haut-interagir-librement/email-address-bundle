@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e1498cf862165200b64f809a50f0558607f2be8e4222ea277a190491cc43ad6f -->
+<!-- phil-dev source-sha256=b73648a63715330f27dc048dd141a618a4cdf1166e139f288891b9cf7e161072 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,15 @@
 Tous les changements notables de `phil/email-address-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.1.3-alpha - 2026-12-18
+
+### Sécurité
+
+- Refuse `symfony/form` et `symfony/routing` avant la 8.2.2 quand ils sont installés : le paquet s'en sert à l'exécution
+  quand l'application les a, et les versions de sécurité de Symfony du 2026-12-16 corrigent les avis sur les versions
+  antérieures, qui ne sont plus acceptées. Les avis corrigés : `symfony/form` `CVE-2026-151734` et `CVE-2026-149616` ;
+  `symfony/routing` `CVE-2026-149619`, `CVE-2026-149620` et `CVE-2026-149621`.
 
 ## 0.1.2-alpha - 2026-12-16
 
