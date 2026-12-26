@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=b73648a63715330f27dc048dd141a618a4cdf1166e139f288891b9cf7e161072 -->
+<!-- phil-dev source-sha256=52378395675e41a12d35ad50cc2fb14c19c5a0fcae727c97214b7c5e4adf7d47 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,43 @@
 Tous les changements notables de `phil/email-address-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.2.0-alpha - 2026-12-26
+
+### Ajouté
+
+- `bounces.lock_factory`, la fabrique de verrous sous laquelle l'historique des rebonds est lu et écrit :
+  `lock.factory` quand l'application l'a, par défaut ; `null` pour aucune.
+
+### Modifié
+
+- **Rupture.** `BounceHistoryRepository` gagne `release()`, qui rend une revendication, et `recordSoftBounce()` reçoit la
+  clé de l'avis en deuxième argument, pour qu'un avis consigné deux fois ne compte qu'une fois. Votre propre
+  implémentation ajoute les deux. Les rebonds temporaires déjà dans le pool de cache comptent toujours.
+- Exige `phil/bounce-parser` 0.2, qui lit le type du rebond d'un fournisseur.
+- `BounceNotice::key()` nomme aussi le genre de l'avis : un avis décidé avant la mise à niveau et reçu de nouveau après
+  elle est décidé une fois de plus.
+
+### Corrigé
+
+- Deux workers qui reçoivent des rebonds en même temps ne décident plus tous deux le même avis et ne perdent plus de
+  rebond temporaire : `CacheBounceHistoryRepository` lit et écrit chaque entrée sous un verrou, quand l'application a
+  `symfony/lock`. Donnez aux workers de plusieurs serveurs un magasin de verrous partagé.
+- Une décision de rebond n'est plus perdue quand un écouteur de `BounceDecided` échoue : l'avis restait marqué comme
+  décidé, sa réception suivante donnait `Duplicate`, et l'adresse n'était jamais suspendue. L'avis est maintenant décidé
+  et annoncé de nouveau quand il revient, et son rebond temporaire compte une seule fois. Un écouteur peut donc voir une
+  décision deux fois : il la reconnaît par `$event->notice->key()`.
+- `MaildirBounceMailbox` ne charge plus les noms d'un dossier `new/` entier pour en lire les premiers messages : il ne
+  garde que les noms des plus anciens, autant que la limite. Une boîte inondée de rebonds ne remplit plus la mémoire de
+  la commande qui la lit. Un message illisible ne compte plus dans la limite.
+- Un événement `bounce` ou `dropped` du webhook d'un fournisseur ne suspend l'adresse que si l'échec est définitif ou
+  d'un type inconnu : une boîte pleine, un message refusé pour son contenu ou la réputation de l'expéditeur sont des
+  rebonds temporaires, et une réponse automatique ne donne aucun avis. Une personne que le fournisseur tient pour
+  désabonnée, le code 606 de Mailgun, demande à partir et son adresse n'est plus suspendue. Les quinze ponts Mailer qui
+  rapportent des rebonds sont testés par leurs convertisseurs. Voir
+  [Le webhook d'un fournisseur](doc/fr/bounces.md#le-webhook-dun-fournisseur).
+- Un échec définitif, ou une plainte, qui suit un retard du même message est décidé : quand le fournisseur nomme les
+  deux d'après le message, le second passait pour un doublon.
 
 ## 0.1.3-alpha - 2026-12-18
 
